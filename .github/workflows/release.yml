@@ -1,8 +1,12 @@
 name: Release
+
 on:
   release:
     types: [published]
   workflow_dispatch:
+
+permissions: {}
+
 jobs:
   release-project-channel:
     runs-on: ubuntu-latest
@@ -13,35 +17,44 @@ jobs:
         run: echo "$GITHUB_CONTEXT"
       - name: Slack Notification on SUCCESS
         if: success()
-        uses: tokorom/action-slack-incoming-webhook@main
         env:
           INCOMING_WEBHOOK_URL: ${{ secrets.SLACK_PROJECT_CHANNEL_WEBHOOK_URL }}
-        with:
-          text: swift-case-paths ${{ github.event.release.tag_name }} has been released.
-          blocks: |
-            [
-              {
-                "type": "header",
-                "text": {
-                  "type": "plain_text",
-                  "text": "swift-case-paths ${{ github.event.release.tag_name }}"
+          TAG_NAME: ${{ github.event.release.tag_name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+        run: |
+          jq -n \
+            --arg text "swift-case-paths ${TAG_NAME} has been released." \
+            --arg header "swift-case-paths ${TAG_NAME}" \
+            --arg body "$RELEASE_BODY" \
+            --arg url "$RELEASE_URL" \
+            '{
+              text: $text,
+              blocks: [
+                {
+                  type: "header",
+                  text: {
+                    type: "plain_text",
+                    text: $header
+                  }
+                },
+                {
+                  type: "section",
+                  text: {
+                    type: "mrkdwn",
+                    text: $body
+                  }
+                },
+                {
+                  type: "section",
+                  text: {
+                    type: "mrkdwn",
+                    text: $url
+                  }
                 }
-              },
-              {
-                "type": "section",
-                "text": {
-                  "type": "mrkdwn",
-                  "text": ${{ toJSON(github.event.release.body) }}
-                }
-              },
-              {
-                "type": "section",
-                "text": {
-                  "type": "mrkdwn",
-                  "text": "${{ github.event.release.html_url }}"
-                }
-              }
-            ]
+              ]
+            }' | curl -sfS -X POST -H 'Content-Type: application/json' --data-binary @- "$INCOMING_WEBHOOK_URL"
+
   release-releases-channel:
     runs-on: ubuntu-latest
     steps:
@@ -51,32 +64,40 @@ jobs:
         run: echo "$GITHUB_CONTEXT"
       - name: Slack Notification on SUCCESS
         if: success()
-        uses: tokorom/action-slack-incoming-webhook@main
         env:
           INCOMING_WEBHOOK_URL: ${{ secrets.SLACK_RELEASES_WEBHOOK_URL }}
-        with:
-          text: swift-case-paths ${{ github.event.release.tag_name }} has been released.
-          blocks: |
-            [
-              {
-                "type": "header",
-                "text": {
-                  "type": "plain_text",
-                  "text": "swift-case-paths ${{ github.event.release.tag_name }}"
+          TAG_NAME: ${{ github.event.release.tag_name }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+        run: |
+          jq -n \
+            --arg text "swift-case-paths ${TAG_NAME} has been released." \
+            --arg header "swift-case-paths ${TAG_NAME}" \
+            --arg body "$RELEASE_BODY" \
+            --arg url "$RELEASE_URL" \
+            '{
+              text: $text,
+              blocks: [
+                {
+                  type: "header",
+                  text: {
+                    type: "plain_text",
+                    text: $header
+                  }
+                },
+                {
+                  type: "section",
+                  text: {
+                    type: "mrkdwn",
+                    text: $body
+                  }
+                },
+                {
+                  type: "section",
+                  text: {
+                    type: "mrkdwn",
+                    text: $url
+                  }
                 }
-              },
-              {
-                "type": "section",
-                "text": {
-                  "type": "mrkdwn",
-                  "text": ${{ toJSON(github.event.release.body) }}
-                }
-              },
-              {
-                "type": "section",
-                "text": {
-                  "type": "mrkdwn",
-                  "text": "${{ github.event.release.html_url }}"
-                }
-              }
-            ]
+              ]
+            }' | curl -sfS -X POST -H 'Content-Type: application/json' --data-binary @- "$INCOMING_WEBHOOK_URL"
